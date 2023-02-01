@@ -1,0 +1,3 @@
+[submodule "lib/arkived"]
+	path = lib/arkived
+	url = https://github.com/rubi-rastko/arkived.git
