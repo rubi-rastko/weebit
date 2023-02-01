@@ -1,6 +1,7 @@
-const http = require('http');
-const fs = require('fs');
-const path = require('path');
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { DASignal, getSampleWindow } from './lib/dsignal.js';
 
 const hostname = '127.0.0.1'
 const port = 8100;
@@ -9,58 +10,6 @@ const contentTypes = {
     'js': 'text/javascript',
     'css': 'text/css'
 }
-
-
-
-//              ==== Non server stuff ===
-//
-//
-
-class DASignal {
-    // periodic signal object
-
-    TWOPI = 2.0 * 3.14159; // 2 Pi
-    
-    constructor( amplitude, wfrequency, phase ) {
-        this.a = amplitude; // single sample factor
-        this.f = wfrequency; // Hertz (angular)
-        this.phi = phase; // angular (period) offset in ms
-    }
-
-    // NOTE T = F(sample_number, sample_rate)
-
-    x( n, sample_rate ) { // TODO abstract // FIXME phase (phi)
-        // retrieve sample at n
-        return this.a * Math.cos( this.rt_freq( this.f, sample_rate ) * n + this.phi );
-
-        // FIXME logically, not working as it should; check the math
-        // (oversampling, aliasing, quantization error, etc.)
-    }
-    
-    rt_freq( f, sample_rate ) {
-        // calculate realtime frequency given sample rate and angular frequency
-        return ( this.TWOPI * f * sample_rate ) / this.TWOPI;
-    }
-    
-    phase( om, n, o ) {
-        // calculate phase in ms (absolute time)
-        return om * n + o;
-    }    
-}
-
-function getSampleWindow( n, plotdata, plotDim, signalObject ) {
-    // render signal and plot visually
-    for ( var x = 0; x < n; x++) {
-        plotdata.push({
-            x: x, // we keep the "x", bc TODO should be able to "compress" the plot data in X
-            y: ( ( signalObject.x( x, 44100 ) / 1.00 ) * ( plotDim.y / 2 ) + ( plotDim.y / 2 ) )
-        })
-    }
-
-    // TODO ability to compress plot on X, parametrically
-    // TODO ability to scroll on X
-}
-
 
 
 
@@ -104,7 +53,6 @@ var reqHandler = function ( reqmsg, res ) {
             break;
         default: // root
             // serve file-based request by default
-            // (filtered by "allowed" mime types TODO)
             
             // Server -> HTML -> UA -> Fetch(POST) -.
             //   `----------------------------------'
@@ -117,9 +65,12 @@ var reqHandler = function ( reqmsg, res ) {
             // NOTE "at()" not supported here; relative indexing unavailable; resorting to pop
             const mimeTypeKey = reqmsg.url.split("/").pop().split(".").pop();
             
-            console.debug( reqmsg.method, reqmsg.url );
-            // console.debug( http.METHODS );
-            console.debug( mimeTypeKey, "->", contentTypes[ mimeTypeKey ] );
+            
+            console.debug( 
+                mimeTypeKey, "->", contentTypes[ mimeTypeKey ],
+                reqmsg.method, reqmsg.url,
+                // request.METHODS // supported METHODS
+            );
 
             // if no url in request
             if ( !reqmsg.url ) break; // FIXME more handling needed for http
@@ -156,23 +107,13 @@ var reqHandler = function ( reqmsg, res ) {
     }
 }
 
-const tryCatch = function( subproc ) {
-    // catchall trycatch (dont work with no anon funks)
-    try {
-        subproc();
-    } catch ( e ) {
-        switch ( typeof e ) {
-            case 'Error':
-                fs.write(fs)
-        }
-    }
-}
-
 // NOTE check your Fetch URLs before
 // debugging the server!
 
+// instantiate a Node HTTP server
 const server = http.createServer();
 
+// set a request handler (listener)
 server.on('request', ( req, res ) => {
     try {
         reqHandler( req, res );
@@ -188,7 +129,7 @@ server.on('request', ( req, res ) => {
     } 
 });
 
-
+// start listening
 server.listen( port, hostname, () => {
     console.log( `Server running at http://${hostname}:${port}/` );
 });
