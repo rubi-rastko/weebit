@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { DASignal, getSampleWindow } from './lib/dsignal.js';
+import { ARCFour } from './lib/arkived/ciphersaber20.js';
+import { Test_MLSModel, MLSModel } from './lib/mls.js';
 
 const hostname = '127.0.0.1'
 const port = 8100;
@@ -11,6 +13,9 @@ const contentTypes = {
     'css': 'text/css'
 }
 
+
+var runMLSSim = new Test_MLSModel( MLSModel );
+runMLSSim.simulateNxNAccesses( 8 );
 
 
 var reqHandler = function ( reqmsg, res ) {
@@ -109,6 +114,8 @@ var reqHandler = function ( reqmsg, res ) {
 
 // NOTE check your Fetch URLs before
 // debugging the server!
+
+
 
 // instantiate a Node HTTP server
 const server = http.createServer();
