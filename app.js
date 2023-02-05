@@ -49,7 +49,7 @@ function reqPostHandler( reqmsg, res, IRestProcessorClass ) {
     });
 }
 
-function reqGetFileHandler ( reqmsg, res ) {
+function reqGetFileHandler ( reqmsg, res, publicRootPath ) {
     // generic HTTP file resource GET handler
             
     // Server -> HTML -> UA -> Fetch(POST) -.
@@ -57,19 +57,14 @@ function reqGetFileHandler ( reqmsg, res ) {
 
     // get absolute path to public resources, 
     // relative to debug context (this file's run dir)
-    const wwwroot = path.resolve( "weebit-serve/public" ); 
+    const wwwroot = path.resolve( publicRootPath ); 
     // FIXME should not depend on debug context
 
     // get the request resource extension, retreive the MIME type from our table
     const mimeTypeKey = reqmsg.url.split("/").pop().split(".").pop();
     // NOTE "at()" not supported here; relative indexing unavailable; resorting to pop
                 
-    console.debug( 
-        mimeTypeKey, "->", contentTypes[ mimeTypeKey ],
-        reqmsg.method, reqmsg.url,
-        // request.METHODS // supported METHODS
-    );
-
+    
     // if no url in request
     if ( !reqmsg.url ) return; // FIXME more handling needed for http
     
@@ -81,29 +76,37 @@ function reqGetFileHandler ( reqmsg, res ) {
     }
     
     // simply read all of the file to serve
-    fs.readFile(
+    fs.readFile( 
         `${ wwwroot }${ reqmsg.url }`, 
         { encoding: 'utf8' }, 
         ( err, data ) => {
-        // if cannot find requested file
-        if ( err ) {                     
-            res.statusCode = 404;
-            // return empty response
-            res.end();
-            // actually stop further processing
-            return; 
-        }                
-
-        // assume 200 if still in function
-        res.statusCode = 200;
-        res.setHeader( 'Content-Type', contentTypes[ mimeTypeKey ] );
-        res.end( data ); // SHORTFOR res.addEventListener("end"), or res.on("end")
-    });
-
+        
+            // if cannot find requested file
+            if ( err ) {                     
+                res.statusCode = 404;
+                // return empty response
+                res.end();
+                // actually stop further processing
+                return; 
+            }                
+            
+            // assume 200 if still in function
+            res.statusCode = 200;
+            res.setHeader( 'Content-Type', contentTypes[ mimeTypeKey ] );
+            res.end( data ); // SHORTFOR res.addEventListener("end"), or res.on("end")
+            
+        }
+        
+    );
+    
+    console.debug( 
+        mimeTypeKey, "->", contentTypes[ mimeTypeKey ],
+        reqmsg.method, reqmsg.url, res.statusCode
+    );
 }
 
 
-var reqHandler = function ( reqmsg, res ) {
+function urlHandler( reqmsg, res, publicRootPath ) {
     // generic HTTP request handler (URL mapper)
 
     switch ( reqmsg.url ) { // request URL switcher
@@ -111,23 +114,25 @@ var reqHandler = function ( reqmsg, res ) {
             reqPostHandler( reqmsg, res, IRestDASignal );
             break;
         default: // basic file serve on any other URL path
-            reqGetFileHandler( reqmsg, res );
+            reqGetFileHandler( reqmsg, res, publicRootPath );
             break;
     }
 }
 
+// ______________________
+//      NodeJS Execution \
+
 // NOTE check your Fetch URLs before
 // debugging the server!
 
-
-
 // instantiate a Node HTTP server
 const server = http.createServer();
+const publicRootPath = `weebit-serve/public`; // FIXME get from env
 
 // set a request handler (listener)
 server.on('request', ( req, res ) => {
     try {
-        reqHandler( req, res );
+        urlHandler( req, res, publicRootPath );
     } catch ( e ) {
         // either handle request or 500 back
         if ( typeof e === 'Error') {
