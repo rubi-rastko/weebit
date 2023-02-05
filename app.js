@@ -67,6 +67,7 @@ function reqGetFileHandler ( reqmsg, res, publicRootPath ) {
     
     // if no url in request
     if ( !reqmsg.url ) return; // FIXME more handling needed for http
+    // TODO this is where to hook "default" index HTML
     
     // if mimeType not handled
     if ( !( mimeTypeKey in contentTypes )) {
