@@ -1,7 +1,6 @@
 
 const SVGDOMNS = "http://www.w3.org/2000/svg";
 
-
 class BrowserAudioDevice {
     // WebAudio API context and buffer
     constructor() {
@@ -27,6 +26,8 @@ class BrowserAudioDevice {
         for ( var n = 0; n < this.szBuffer; n++ ) {
             bufferData[ n ] = nbuffer[ n % nbuffer.length ];
         }
+
+        console.log( `${ this.audioContext.currentTime.toPrecision( 4 ) }s` );
 
         bufferNode.connect( this.audioContext.destination );
         bufferNode.start();
@@ -62,10 +63,22 @@ class DataPlotterXYSVG {
     //
     // --- TL;DR; back to code ---
 
-    constructor( svgPath, pathData, sId ) {
-        this.svgPath = svgPath;
+    constructor( pathData, sId ) {
+
+        this.svgPath = null;
         this.pathData = pathData;
         this.id = sId;
+
+        // generate a new SVG "path" element (see warning)        
+        this.svgPath = document.querySelector( `#${ this.id }` );
+        //  attribute "id" for post-processing
+        // this.svgPath.setAttribute( "id", this.id ); // TODO salt it up
+
+        // WARN svg elements MUST be created with correct NS.
+        // The namespace of the element is not part of HTML,
+        // but the DOM is aware of it. This has the subtle 
+        // effect that statically defined elements are correctly 
+        // namespaced by nature, while dynamically created are not
     }
 
     plotSvg ( x0, y0, dimy, ratiox=1 ) { // TODO ratiox => x / ratiox (skip data and interpolate graphics)
@@ -95,8 +108,7 @@ class DataPlotterXYSVG {
     
         // set SVG "path" attribute "d" (plot)
         this.svgPath.setAttribute("d", pathPlot);
-        //  attribute "id" for post-processing
-        this.svgPath.setAttribute("id", this.id ); // TODO salt it up
+
     }
 }
 
@@ -105,81 +117,73 @@ function getURI( endpoint, endpointPath ) {
     return `http://${ endpoint.url }:${ endpoint.port }${ endpointPath }`;
 }
 
-// server endpoint
-const apiEndpoint = {
-    url: "127.0.0.1",
-    port: "8100",
-};
-
-const svgNode = document.querySelector("BODY > svg:first-of-type");
-svgNode.setAttribute("viewBox", "0 0 640 480");
-svgNode.setAttribute("width", "640");
-svgNode.setAttribute("height", "480");
-
-// WebAudio API audio context/buffer 
-// Eech new context creates new virtual device
-// in the system
-const dsp1 = new BrowserAudioDevice();
-
-// SVG path syntax builder
-var xyplotter = new DataPlotterXYSVG( null, null, "data-plot" );
-
-
-// _____________________
-//          Fetch POST  \
-
-var signalRequest = {
-    // example - parameters for a sine signal (DASignal)
-    "winx": 100, // number of signal samples to generate
-    "winy": 128, // graphical space for sample amplitude
-    "a": 0.1,   // constant signal amplitude factor (0-1 linear)
-    "f": 880.0, // Hz, signal period frequency
-    "o": 0.0    // ms, offset, "phase", depending on the signal 
-};
-
-// attach processing logic to "click" event for "#button-testpost"
-document.querySelector("#button-testpost").addEventListener("click", async ( e ) => {
-    // example - plot a function; specifically, a periodic signal
-
-    // 1. send parameters to server (in this case, same as origin server)
-    await fetch( getURI( apiEndpoint, "/dasignal/"),
-        {
-            mode: 'cors',
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(
-                signalRequest
-            )
-        }
-    )
-    .then( ( res ) => res.json() ) // required if payload JSONed
-    .then( ( data ) => {
-
-
-        
-        // generate a new SVG "path" element (see warning)
-        var svgPlot = document.createElementNS(SVGDOMNS, "path");
-        
-        // WARN svg elements MUST be created with correct NS.
-        // The namespace of the element is not part of HTML,
-        // but the DOM is aware of it. This has the subtle 
-        // effect that statically defined elements are correctly 
-        // namespaced by nature, while dynamically created are not
-        
-        xyplotter.svgPath = svgPlot;
-        xyplotter.pathData = data.plot_data; // JSON response
-        xyplotter.plotSvg( 0, 304, 128, 1);
-        
-        // finally, append "path" to HTML DOM 
-        // (nb. must be correctly namespaced for scripted SVG)        
-        svgNode.appendChild( svgPlot );
-
-        // Try to sound the plot data
-        normalizedPlotData = data.plot_data.map( xy => xy.y / 128 - 1 );
-        dsp1.streamSamples( normalizedPlotData );
-        
-        console.debug( normalizedPlotData );
+function js_main() {
+    // server endpoint
+    const apiEndpoint = {
+        url: "127.0.0.1",
+        port: "8100",
+    };
+    
+    // SVG canvas
+    const svgNode = document.querySelector("BODY > svg:first-of-type");
+    svgNode.setAttribute("viewBox", "0 0 640 480");
+    svgNode.setAttribute("width", "640");
+    svgNode.setAttribute("height", "480");
+    
+    // WebAudio API audio context/buffer 
+    // Eech new context creates new virtual device
+    // in the system
+    const dsp1 = new BrowserAudioDevice(); // FIXME starts the clock
+    
+    // SVG path for server-provided data
+    var xyplotter = new DataPlotterXYSVG( null, "data-plot" );
+    svgNode.appendChild( xyplotter.svgPath );
+    
+    
+    // _____________________
+    //          Fetch POST  \
+    
+    var signalRequest = {
+        // example - parameters for a sine signal (DASignal)
+        "winx": 100, // number of signal samples to generate
+        "winy": 128, // graphical space for sample amplitude
+        "a": 0.1,   // constant signal amplitude factor (0-1 linear)
+        "f": 880.0, // Hz, signal period frequency
+        "o": 0.0    // ms, offset, "phase", depending on the signal 
+    };
+    
+    // attach processing logic to "click" event for "#button-testpost"
+    document.querySelector("#button-testpost").addEventListener("click", async ( e ) => {
+        // example - plot a function; specifically, a periodic signal
+    
+        // 1. send parameters to server (in this case, same as origin server)
+        await fetch( getURI( apiEndpoint, "/dasignal/"),
+            {
+                mode: 'cors',
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(
+                    signalRequest
+                )
+            }
+        )
+        .then( ( res ) => res.json() ) // required if payload JSONed
+        .then( ( data ) => {
+            // Plot the data
+            xyplotter.pathData = data.plot_data; // JSON response
+            xyplotter.plotSvg( 0, 304, 128, 1);
+            
+    
+            // Try to sound the plotted data
+            //  normalize data to 0-1 floating point with either 
+            //  bipolar or unipolar encoding
+            //  FIXME no need for this - server should return raw data
+            normalizedPlotData = data.plot_data.map( xy => xy.y / 128 - 1 );        
+            dsp1.streamSamples( normalizedPlotData );
+            
+            console.debug( normalizedPlotData );
+        });
     });
-});
+}

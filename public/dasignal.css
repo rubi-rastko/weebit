@@ -1,20 +1,3 @@
-.gbuttonpush {
-    fill: #ffff0055;
-    stroke: black;
-}
-
-text, .gbuttonpush text {
-    /* for text, fill is the stroke, bc font outline */
-    stroke: transparent;
-    fill: black;
-}
-
-#data-plot {
-    fill: transparent;
-    stroke: red;
-    border: 2px blue solid;
-}
-
 svg {
     border: 2px black solid;
     font-family: 'IBM Plex Mono', 'Consolas', 'SF Mono', 'monospace';
@@ -26,4 +9,36 @@ svg {
     font-size: 16px;
 
     /* off-topic: F(a, b) <= Va, a != b */
+}
+
+text, .gbuttonpush text {
+    /* for text, fill is the stroke, bc font outline */
+    stroke: transparent;
+    fill: black;
+}
+
+.gbuttonpush {
+    fill: #ffff0055;
+    stroke: black;
+}
+
+.gdspviz {
+    fill: white;
+    stroke: transparent;
+}
+
+
+#data-plot {
+    fill: transparent;
+    stroke: red;
+}
+
+#data-plot-frame {
+    fill: transparent;
+    stroke:blue;
+}
+
+#data-plot-ninf {
+    stroke: #00000055;
+    stroke-width: 1px;
 }
