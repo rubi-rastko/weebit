@@ -1,0 +1,49 @@
+svg {
+    border: 1px yellow solid;
+    font-family: 'IBM Plex Mono', 'Consolas', 'SF Mono', 'monospace';
+    /* NOTE 16px != 16pt, because
+     * actual_size = F(size_px, ppi) AND ppi_ref_pt = 72 (fixed) 
+     * , therefore, constant_size = F( size_px * ( ppi / ppi_ref ) )
+     * , or, in plain words, take note of your devenv PPI
+     */   
+    font-size: 16px;
+    padding: 8px;
+
+    /* off-topic: F(a, b) <= Va, a != b */
+}
+
+text, .gbuttonpush text {
+    /* for text, fill is the stroke, bc font outline */
+    stroke: transparent;
+    fill: black;
+}
+
+.gbuttonpush {
+    fill: #ffff0055;
+    stroke: black;
+}
+
+.gdspviz {
+    fill: white;
+    stroke: transparent;
+}
+
+#svg-display-frame {
+    fill: transparent;
+    stroke: black;
+}
+
+#data-plot {
+    fill: transparent;
+    stroke: red;
+}
+
+#data-plot-frame {
+    fill: transparent;
+    stroke:blue;
+}
+
+#data-plot-ninf {
+    stroke: #00000055;
+    stroke-width: 1px;
+}
