@@ -27,11 +27,12 @@ class DataPlotterXYSVG {
     //
     // --- TL;DR; back to code ---
 
-    constructor( pathData, sId ) {
+    constructor( plotDim, plotData, sId ) {
 
-        this.svgPath = null;
-        this.pathData = pathData;
+        this.plotDim = plotDim;     // { x0, y0, yDim, xRatio }
+        this.plotData = plotData;   // [ [ x, y ] ... ]
         this.id = sId;
+        this.svgPath = null;
 
         // generate a new SVG "path" element (see warning)        
         this.svgPath = document.querySelector( `#${ this.id }` );
@@ -45,32 +46,42 @@ class DataPlotterXYSVG {
         // namespaced by nature, while dynamically created are not
     }
 
-    plotSvg ( x0, y0, dimy, ratiox=1 ) { // TODO ratiox => x / ratiox (skip data and interpolate graphics)
+    plotSvg ( ) { // TODO ratiox => x / ratiox (skip data and interpolate graphics)
         // SVG "path" - generic polygon/curve plots
         // + attribute "d"
-        var plotOffset = 0;
-        var pathPlot = "";        
+        var plotBaseline = 0;
+        var pathD = "";        
 
-        if ( this.pathData ) {
-            plotOffset = Number.parseInt( y0 - dimy / 2 ); // baseline
+        if ( this.plotData ) {
+            // 0/infinity Y
+            plotBaseline = Number.parseInt( 
+                this.plotDim.y0 - this.plotDim.dimy / 2 
+            ); 
             // nb. Y is reversed in SVG
     
             // starting point (M)ove
             //  M<x> <y>
-            pathPlot = `M${ x0 } ${ y0 }`;
+            pathD = `M${ this.plotDim.x0 } ${ this.plotDim.y0 }`;
             
             // add points to SVG "path" (polygon kind)
-            this.pathData.forEach( ( xypoint ) => {
+            this.plotData.forEach( ( y, x ) => {
                 // (M<x> <y>) [ V | H ]<n>, ... 
-                pathPlot += " V" + ( 
-                        Number.parseInt( xypoint.y ) + plotOffset // offset from "baseline" 
-                    ) + " H" + Number.parseInt( xypoint.x );
+                pathD += " V" + ( 
+                        Number.parseInt( 
+                            y // scale 0-1 floating point to dimy
+                            * ( this.plotDim.dimy / 2 ) 
+                            + this.plotDim.dimy / 2 
+                            + plotBaseline
+                        )
+                    ) + " H" + (
+                        Number.parseInt( x )
+                    );
             });
         
             // pathPlot += " Z"; // when we want to auto-close the path
         
             // set SVG "path" attribute "d" (plot)
-            this.svgPath.setAttribute("d", pathPlot);
+            this.svgPath.setAttribute("d", pathD);
         } else {
             console.error("No SVG plot data found."); 
         }
