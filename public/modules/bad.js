@@ -75,9 +75,11 @@ class BrowserAudioDevice {
         // FIXME no graphics code in audio scheduling
         this.svgTransportTime.innerHTML = (
             `${
-                this.audioContext.currentTime.toPrecision(4)
-            }s (Next frame: ${this.nextFrameTime}s) (scheduleAhead: ${
-                this.scheduleAheadTime
+                this.audioContext.currentTime.toPrecision( 4 )
+            }s (Next frame: ${
+                this.nextFrameTime.toPrecision( 4 )
+            }s) (scheduleAhead: ${
+                this.scheduleAheadTime.toPrecision( 4 )
             }s)`
         );
         
