@@ -2,10 +2,12 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-// project libs
-import { IRestDASignal } from './lib/dsignal.js';
-import { ARCFour } from './lib/arkived/ciphersaber20.js';
-import { Test_MLSModel, MLSModel } from './lib/mls.js';
+// project libs (TODO git submodule modules.d/*)
+// import { IRestDASignal } from './modules.d/cygnal/dsignal.js';
+import { IRestDASignal } from '../cygnal/dsignal';
+import { ARCFour } from './modules.d/arkived/ciphersaber20.js';
+// import { Test_MLSModel, MLSModel } from './modules.d/emcs/mls.js';
+import { Test_MLSModel, MLSModel } from '../emcs/mls';
 
 const hostname = '127.0.0.1';
 const port = 8100;

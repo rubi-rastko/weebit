@@ -1,4 +1,14 @@
 {    
-    "name": "libweebit",
-    "type": "module"
+    "name": "weebit",
+    "type": "module",
+    "main": "./app.js",
+    "exports" : {
+        "." : "./app.js",
+        "./lib/IRestProcessor" : "./lib/IRestProcessor.js",
+        "./lib/IRestProcessor.js" : "./lib/IRestProcessor.js",
+        "./lib/arkived/ciphersaber20" : "./lib/arkived/ciphersaber20.js",
+        "./lib/arkived/ciphersaber20.js" : "./lib/arkived/ciphersaber20.js",
+        "./package.json" : "./package.json"
+    },
+    "version": "1.0.0"
 }
