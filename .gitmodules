@@ -1,3 +1,0 @@
-[submodule "modules.d/arkived"]
-	path = modules.d/arkived
-	url = https://github.com/rubi-rastko/arkived.git

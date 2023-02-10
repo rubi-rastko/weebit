@@ -2,12 +2,14 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-// project libs (TODO git submodule modules.d/*)
+// project libs (TODO git submodule modules.d/*) 
+// NOTE 'file' protocol not allowed for submodules
 // import { IRestDASignal } from './modules.d/cygnal/dsignal.js';
-import { IRestDASignal } from '../cygnal/dsignal';
-import { ARCFour } from './modules.d/arkived/ciphersaber20.js';
+import { IRestDASignal } from '../Sites/weebit-modules/dsignal.js';
+// import { ARCFour } from './modules.d/arkived/ciphersaber20.js';
+import { ARCFour } from '../Sites/weebit-modules/ciphersaber20.js';
 // import { Test_MLSModel, MLSModel } from './modules.d/emcs/mls.js';
-import { Test_MLSModel, MLSModel } from '../emcs/mls';
+import { Test_MLSModel, MLSModel } from '../Sites/weebit-modules/mls.js';
 
 const hostname = '127.0.0.1';
 const port = 8100;
@@ -130,7 +132,7 @@ function urlHandler( reqmsg, res, publicRootPath ) {
 
 // instantiate a Node HTTP server
 const server = http.createServer();
-const publicRootPath = `weebit-serve/public`; // FIXME get from env
+const publicRootPath = `Sites/Public/www-root`; // FIXME get from env
 
 // set a request handler (listener)
 server.on('request', ( req, res ) => {
