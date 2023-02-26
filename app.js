@@ -2,14 +2,11 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-// project libs (TODO git submodule modules.d/*) 
-// NOTE 'file' protocol not allowed for submodules
-// import { IRestDASignal } from './modules.d/cygnal/dsignal.js';
-import { IRestDASignal } from '../Sites/weebit-modules/dsignal.js';
-// import { ARCFour } from './modules.d/arkived/ciphersaber20.js';
-import { ARCFour } from '../Sites/weebit-modules/ciphersaber20.js';
-// import { Test_MLSModel, MLSModel } from './modules.d/emcs/mls.js';
-import { Test_MLSModel, MLSModel } from '../Sites/weebit-modules/mls.js';
+import process, { exit } from 'node:process';
+
+// weebit-server libs
+import * as wbMods from './WBModuleInclude.js';
+
 
 const hostname = '127.0.0.1';
 const port = 8100;
@@ -53,16 +50,17 @@ function reqPostHandler( reqmsg, res, IRestProcessorClass ) {
     });
 }
 
-function reqGetFileHandler ( reqmsg, res, publicRootPath ) {
+function reqGetFileHandler ( reqmsg, res, publicRoot ) {
     // generic HTTP file resource GET handler
             
     // Server -> HTML -> UA -> Fetch(POST) -.
     //   `----------------------------------'
 
-    // get absolute path to public resources, 
-    // relative to debug context (this file's run dir)
-    const wwwroot = path.resolve( publicRootPath ); 
-    // FIXME should not depend on debug context
+    // get absolute path to public resources
+    const wwwroot = path.resolve( publicRoot ); 
+    
+    // get absolute path to shared lib resources
+    // const libroot = path.resolve( rootPaths.lib_root );
 
     // get the request resource extension, retreive the MIME type from our table
     const mimeTypeKey = reqmsg.url.split("/").pop().split(".").pop();
@@ -70,7 +68,11 @@ function reqGetFileHandler ( reqmsg, res, publicRootPath ) {
                 
     
     // if no url in request
-    if ( !reqmsg.url ) return; // FIXME more handling needed for http
+    if ( !reqmsg.url ) {
+        // FIXME more handling needed for http
+        return;
+    } 
+    
     // TODO this is where to hook "default" index HTML
     
     // if mimeType not handled
@@ -87,21 +89,16 @@ function reqGetFileHandler ( reqmsg, res, publicRootPath ) {
         ( err, data ) => {
         
             // if cannot find requested file
-            if ( err ) {                     
+            if ( err ) {   
                 res.statusCode = 404;
                 // return empty response
                 res.end();
-                // actually stop further processing
-                return; 
-            }                
-            
-            // assume 200 if still in function
-            res.statusCode = 200;
-            res.setHeader( 'Content-Type', contentTypes[ mimeTypeKey ] );
-            res.end( data ); // SHORTFOR res.addEventListener("end"), or res.on("end")
-            
-        }
-        
+            } else {
+                res.statusCode = 200;
+                res.setHeader( 'Content-Type', contentTypes[ mimeTypeKey ] );
+                res.end( data ); // SHORTFOR res.addEventListener("end"), or res.on("end")
+            }
+        }        
     );
     
     console.debug( 
@@ -111,15 +108,15 @@ function reqGetFileHandler ( reqmsg, res, publicRootPath ) {
 }
 
 
-function urlHandler( reqmsg, res, publicRootPath ) {
+function urlHandler( reqmsg, res, publicRoot ) {
     // generic HTTP request handler (URL mapper)
 
     switch ( reqmsg.url ) { // request URL switcher
         case "/dasignal/": // example POST handler            
-            reqPostHandler( reqmsg, res, IRestDASignal );
+            reqPostHandler( reqmsg, res, wbMods.IRestDASignal );
             break;
         default: // basic file serve on any other URL path
-            reqGetFileHandler( reqmsg, res, publicRootPath );
+            reqGetFileHandler( reqmsg, res, publicRoot );
             break;
     }
 }
@@ -132,12 +129,17 @@ function urlHandler( reqmsg, res, publicRootPath ) {
 
 // instantiate a Node HTTP server
 const server = http.createServer();
-const publicRootPath = `Sites/Public/www-root`; // FIXME get from env
+const publicRoot = process.env.WEEBIT_ROOT;
+
+if ( !publicRoot ) {
+    console.debug( "WEEBIT_ROOT is blank. Need HTMLs to serve." );
+    exit( 1 );
+}
 
 // set a request handler (listener)
 server.on('request', ( req, res ) => {
     try {
-        urlHandler( req, res, publicRootPath );
+        urlHandler( req, res, publicRoot );
     } catch ( e ) {
         // either handle request or 500 back
         if ( typeof e === 'Error') {
