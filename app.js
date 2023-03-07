@@ -1,11 +1,12 @@
-// global libs
+// NodeJS libs
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import process, { exit } from 'node:process';
 
-// weebit-server libs
-import * as wbMods from './WBModuleInclude.js';
+// client-specific SERVER modules (server side app JS)
+// import { IRestDASignal, ARCFour, MLSModel } from './WBModuleInclude.js';
+import { IRestDASignal } from '../cygnal/weebit_modules/dsignal.js';
 
 
 const hostname = '127.0.0.1';
@@ -22,12 +23,16 @@ function simulateMCS( ) {
     runMLSSim.simulateNxNAccesses( 8 );
 }
 
-function reqPostHandler( reqmsg, res, IRestProcessorClass ) {
+function reqPostHandler( 
+    nodeHttpRequest, 
+    nodeHttpResponse, 
+    IPostHandler // note the "I"; this is a TYPE argument
+) {
     // generic HTTP POST handler
     var body = '';
     
     // when data received - listener binding
-    reqmsg.on('data', ( chunk ) => { // chunk is bytes/binary
+    nodeHttpRequest.on('data', ( chunk ) => { // chunk is bytes/binary
         // buffer-read POST data
         body += chunk;                
     });
@@ -35,22 +40,35 @@ function reqPostHandler( reqmsg, res, IRestProcessorClass ) {
     // NO CODE WHATSOEVER BEFORE REQUEST FINISHED!!!
     // |
     // when REQUEST done
-    reqmsg.on('end', () => {
-        // 1. allocate processing buffer
-        var jsonResponse = {};
-        // 2. create new REST interface processor object
-        var jsonProcessor = new IRestProcessorClass( body );
-        // 3. do processing
-        jsonProcessor.doProcessing( jsonResponse ); 
-        // 4. return JSON response
-        res.statusCode = 200;
-        res.setHeader( 'Content-Type', 'application/json' );
-        res.write( JSON.stringify( jsonResponse ) );
-        res.end(); // also, res.end( body ); SHORTFOR response.on("end", ...)
+    nodeHttpRequest.on('end', () => {
+        try {
+
+            // 1. allocate processing buffer
+            var jsonResponse = {};
+            // 2. create new REST interface processor object
+            var jsonProcessor = new IPostHandler( body );
+            // 3. do processing
+            jsonProcessor.doProcessing( jsonResponse ); 
+            // 4. return JSON response
+            nodeHttpResponse.statusCode = 200;
+            nodeHttpResponse.setHeader( 'Content-Type', 'application/json' );
+            nodeHttpResponse.write( JSON.stringify( jsonResponse ) );
+            nodeHttpResponse.end(); // also, res.end( body ); SHORTFOR response.on("end", ...)
+        } catch ( ero ) {
+            console.error( "[WeeBit POST handler]", ero );
+            nodeHttpResponse.statusCode = 500;
+            nodeHttpResponse.setHeader( 'Content-type', 'text/html');
+            nodeHttpResponse.write( `<p>${ ero }</p>` );
+            nodeHttpResponse.end();
+        }
     });
 }
 
-function reqGetFileHandler ( reqmsg, res, publicRoot ) {
+function reqGetFileHandler ( 
+    nodeHttpRequest, 
+    nodeHttpResponse, 
+    publicRoot 
+) {
     // generic HTTP file resource GET handler
             
     // Server -> HTML -> UA -> Fetch(POST) -.
@@ -59,16 +77,17 @@ function reqGetFileHandler ( reqmsg, res, publicRoot ) {
     // get absolute path to public resources
     const wwwroot = path.resolve( publicRoot ); 
     
-    // get absolute path to shared lib resources
-    // const libroot = path.resolve( rootPaths.lib_root );
-
+    // NOTE Combination of general purpose lib modules and public root
+    // path is solved by setting the public root at the common parent path
+    // THIS IS A DEVELOPMENT HACK; general purpose libs should not be public
+    
     // get the request resource extension, retreive the MIME type from our table
-    const mimeTypeKey = reqmsg.url.split("/").pop().split(".").pop();
+    const mimeTypeKey = nodeHttpRequest.url.split("/").pop().split(".").pop();
     // NOTE "at()" not supported here; relative indexing unavailable; resorting to pop
                 
     
     // if no url in request
-    if ( !reqmsg.url ) {
+    if ( !nodeHttpRequest.url ) {
         // FIXME more handling needed for http
         return;
     } 
@@ -77,46 +96,54 @@ function reqGetFileHandler ( reqmsg, res, publicRoot ) {
     
     // if mimeType not handled
     if ( !( mimeTypeKey in contentTypes )) {
-        res.statusCode = 400;
-        res.end();
+        nodeHttpResponse.statusCode = 400;
+        nodeHttpResponse.end();
         return;
     }
     
     // simply read all of the file to serve
     fs.readFile( 
-        `${ wwwroot }${ reqmsg.url }`, 
+        `${ wwwroot }${ nodeHttpRequest.url }`, 
         { encoding: 'utf8' }, 
         ( err, data ) => {
         
             // if cannot find requested file
             if ( err ) {   
-                res.statusCode = 404;
+                nodeHttpResponse.statusCode = 404;
                 // return empty response
-                res.end();
+                nodeHttpResponse.end();
             } else {
-                res.statusCode = 200;
-                res.setHeader( 'Content-Type', contentTypes[ mimeTypeKey ] );
-                res.end( data ); // SHORTFOR res.addEventListener("end"), or res.on("end")
+                nodeHttpResponse.statusCode = 200;
+                nodeHttpResponse.setHeader( 
+                    'Content-Type', contentTypes[ mimeTypeKey ] 
+                );
+                nodeHttpResponse.end( data ); // SHORTFOR res.addEventListener("end"), or res.on("end")
             }
         }        
     );
     
     console.debug( 
         mimeTypeKey, "->", contentTypes[ mimeTypeKey ],
-        reqmsg.method, reqmsg.url, res.statusCode
+        nodeHttpRequest.method, 
+        nodeHttpRequest.url, 
+        nodeHttpResponse.statusCode
     );
 }
 
 
-function urlHandler( reqmsg, res, publicRoot ) {
+function urlHandler( 
+    nodeHttpRequest, 
+    nodeHttpResponse, 
+    publicRoot 
+) {
     // generic HTTP request handler (URL mapper)
 
-    switch ( reqmsg.url ) { // request URL switcher
+    switch ( nodeHttpRequest.url ) { // request URL switcher
         case "/dasignal/": // example POST handler            
-            reqPostHandler( reqmsg, res, wbMods.IRestDASignal );
+            reqPostHandler( nodeHttpRequest, nodeHttpResponse, IRestDASignal );
             break;
         default: // basic file serve on any other URL path
-            reqGetFileHandler( reqmsg, res, publicRoot );
+            reqGetFileHandler( nodeHttpRequest, nodeHttpResponse, publicRoot );
             break;
     }
 }
@@ -135,6 +162,17 @@ if ( !publicRoot ) {
     console.debug( "WEEBIT_ROOT is blank. Need HTMLs to serve." );
     exit( 1 );
 }
+
+// NOTE ON NODEJS SHORTHANDS
+//  node:http provides
+//   several functions which are essentially wrappers
+//    for event-listener bindings;
+//  e.g. server.request -> server.on("request", ...) -> server.addListener("request")
+//  The confusion may arise bc the shorthands may look like
+//  they are "doing" something, when in fact, they are "waiting";
+//  the basic trap here is trying to do processing between 2
+//  listener bindings, when in fact, you only want processing
+//  inside the event bound function
 
 // set a request handler (listener)
 server.on('request', ( req, res ) => {
