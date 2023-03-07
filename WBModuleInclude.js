@@ -20,9 +20,9 @@
 // modularization level; the fact that some clients want to run on
 // a specific server is not pertinent to this differentiation
 
-import { IRestDASignal } from '../cygnal/weebit-module/dsignal.js';
-import { ARCFour } from '../arkived/weebit-module/ciphersaber20.js';
-import { Test_MLSModel, MLSModel } from '../emcs/weebit-module/mls.js';
+import { IRestDASignal } from '../cygnal/weebit_modules/dsignal.js';
+import { ARCFour } from '../arkived/weebit_modules/ciphersaber20.js';
+import { Test_MLSModel, MLSModel } from '../emcs/weebit_modules/mls.js';
 
 
 export { IRestDASignal, ARCFour, Test_MLSModel, MLSModel };
