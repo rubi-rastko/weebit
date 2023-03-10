@@ -1,29 +1,22 @@
 // NodeJS libs
 import fs from 'node:fs';
 import http from 'node:http';
-import path from 'node:path';
+import path, { parse } from 'node:path';
 import process, { exit } from 'node:process';
 
 // client-specific SERVER modules (server side app JS)
-// import { IRestDASignal, ARCFour, MLSModel } from './WBModuleInclude.js';
-import { IRestDASignal } from '../cygnal/weebit_modules/dsignal.js';
+import { IRestDASignal, ARCFour, MLSModel } from './WBModuleInclude.js';
+// import { IRestDASignal } from '../cygnal/node_modules/cygnal.js';
 
 
-const hostname = '127.0.0.1';
-const port = 8100;
+
 const contentTypes = {
     'html': 'text/html',
     'js': 'text/javascript',
     'css': 'text/css'
 }
 
-
-function simulateMCS( ) {
-    var runMLSSim = new Test_MLSModel( MLSModel );
-    runMLSSim.simulateNxNAccesses( 8 );
-}
-
-function reqPostHandler( 
+function WBPostHandler( 
     nodeHttpRequest, 
     nodeHttpResponse, 
     IPostHandler // note the "I"; this is a TYPE argument
@@ -64,7 +57,19 @@ function reqPostHandler(
     });
 }
 
-function reqGetFileHandler ( 
+function parseDefaultIndex( reqURL ) {
+    var pathComponents = reqURL.split("/");
+
+    console.debug( pathComponents );
+
+    if ( pathComponents.at( -1 ) /* is not none */ ) {
+        return reqURL;
+    } else {
+        return reqURL + "index.html";
+    }
+}
+
+function WBGetFileHandler ( 
     nodeHttpRequest, 
     nodeHttpResponse, 
     publicRoot 
@@ -76,18 +81,19 @@ function reqGetFileHandler (
 
     // get absolute path to public resources
     const wwwroot = path.resolve( publicRoot ); 
+    const reqURL = parseDefaultIndex( nodeHttpRequest.url );
     
     // NOTE Combination of general purpose lib modules and public root
     // path is solved by setting the public root at the common parent path
     // THIS IS A DEVELOPMENT HACK; general purpose libs should not be public
     
     // get the request resource extension, retreive the MIME type from our table
-    const mimeTypeKey = nodeHttpRequest.url.split("/").pop().split(".").pop();
+    const mimeTypeKey = reqURL.split("/").pop().split(".").pop();
     // NOTE "at()" not supported here; relative indexing unavailable; resorting to pop
-                
+
     
     // if no url in request
-    if ( !nodeHttpRequest.url ) {
+    if ( !reqURL ) {
         // FIXME more handling needed for http
         return;
     } 
@@ -100,10 +106,10 @@ function reqGetFileHandler (
         nodeHttpResponse.end();
         return;
     }
-    
+
     // simply read all of the file to serve
     fs.readFile( 
-        `${ wwwroot }${ nodeHttpRequest.url }`, 
+        `${ wwwroot }${ reqURL }`, 
         { encoding: 'utf8' }, 
         ( err, data ) => {
         
@@ -125,7 +131,7 @@ function reqGetFileHandler (
     console.debug( 
         mimeTypeKey, "->", contentTypes[ mimeTypeKey ],
         nodeHttpRequest.method, 
-        nodeHttpRequest.url, 
+        reqURL, 
         nodeHttpResponse.statusCode
     );
 }
@@ -140,10 +146,10 @@ function urlHandler(
 
     switch ( nodeHttpRequest.url ) { // request URL switcher
         case "/dasignal/": // example POST handler            
-            reqPostHandler( nodeHttpRequest, nodeHttpResponse, IRestDASignal );
+            WBPostHandler( nodeHttpRequest, nodeHttpResponse, IRestDASignal );
             break;
         default: // basic file serve on any other URL path
-            reqGetFileHandler( nodeHttpRequest, nodeHttpResponse, publicRoot );
+            WBGetFileHandler( nodeHttpRequest, nodeHttpResponse, publicRoot );
             break;
     }
 }
@@ -157,9 +163,14 @@ function urlHandler(
 // instantiate a Node HTTP server
 const server = http.createServer();
 const publicRoot = process.env.WEEBIT_ROOT;
+// WARNING: localhost may resolve to IPv6, rendering it cross-origin
+// against 127.0.0.1. However, the resolve mechanism depends on external
+// factors, so it's best to explicitly define the IP address instead
+const hostname = '127.0.0.1';
+const port = 8100;
 
 if ( !publicRoot ) {
-    console.debug( "WEEBIT_ROOT is blank. Need HTMLs to serve." );
+    console.debug( "WEEBIT_ROOT does not seem to contain anything." );
     exit( 1 );
 }
 
@@ -190,6 +201,7 @@ server.on('request', ( req, res ) => {
         }
     } 
 });
+
 
 // start listening
 server.listen( port, hostname, () => {
