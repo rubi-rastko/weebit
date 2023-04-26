@@ -3,9 +3,11 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path, { parse } from 'node:path';
 import process, { exit } from 'node:process';
+import { IRestBPEmu } from '../zt4rest/node_modules/bpemu/bpemu.js';
+import { IRestProcessor } from './IRestProcessor.js';
 
 // client-specific SERVER modules (server side app JS)
-import { IRestDASignal, ARCFour, MLSModel } from './WBModuleInclude.js';
+// import { IRestDASignal, ARCFour, MLSModel } from './WBModuleInclude.js';
 // import { IRestDASignal } from '../cygnal/node_modules/cygnal.js';
 
 
@@ -39,12 +41,19 @@ function WBPostHandler(
             // 1. allocate processing buffer
             var jsonResponse = {};
             // 2. create new REST interface processor object
-            var jsonProcessor = new IPostHandler( body );
+            var jsonProcessor = new IPostHandler( 
+                body, 
+                parseUrlParams( nodeHttpRequest.url )
+            );
             // 3. do processing
             jsonProcessor.doProcessing( jsonResponse ); 
             // 4. return JSON response
             nodeHttpResponse.statusCode = 200;
             nodeHttpResponse.setHeader( 'Content-Type', 'application/json' );
+            // TODO list of allowed origin hosts
+            nodeHttpResponse.setHeader( 'Access-Control-Allow-Origin', '*');
+            // /////////////////////////////////
+            console.warn( "POST processor", jsonResponse );
             nodeHttpResponse.write( JSON.stringify( jsonResponse ) );
             nodeHttpResponse.end(); // also, res.end( body ); SHORTFOR response.on("end", ...)
         } catch ( ero ) {
@@ -55,6 +64,33 @@ function WBPostHandler(
             nodeHttpResponse.end();
         }
     });
+}
+
+function parseUrlParams( reqURL ) {
+    var pathComponents = reqURL.split("/");
+    var paramsDict = {};
+    var urlParamsList = [];
+    var urlParamsString = "";
+    var urlParamKeyValue = [];
+
+    if ( pathComponents.at( -1 ) /* is not none */ ) {
+        console.warn( typeof pathComponents.at( -1 ) );
+        urlParamsString = pathComponents.at( -1 ).split("?");
+
+        if ( urlParamsString.at( -1 ) && urlParamsString.length > 1 ) {
+            urlParamsList = urlParamsString.at( -1 ).split("&");
+
+            for ( var i = 0; i < urlParamsList.length; i++ ) {
+                urlParamKeyValue = urlParamsList[ i ].split("=");
+
+                paramsDict[ urlParamKeyValue[ 0 ] ] = urlParamKeyValue[ 1 ]; 
+            }
+
+            return paramsDict;
+        }
+    }
+
+    return null;
 }
 
 function parseDefaultIndex( reqURL ) {
@@ -145,8 +181,12 @@ function urlHandler(
     // generic HTTP request handler (URL mapper)
 
     switch ( nodeHttpRequest.url ) { // request URL switcher
+        case "/available":
+        case "/default?type=printer":
+            WBPostHandler( nodeHttpRequest, nodeHttpResponse, IRestBPEmu );
+            break;
         case "/dasignal/": // example POST handler            
-            WBPostHandler( nodeHttpRequest, nodeHttpResponse, IRestDASignal );
+            WBPostHandler( nodeHttpRequest, nodeHttpResponse, IRestProcessor );
             break;
         default: // basic file serve on any other URL path
             WBGetFileHandler( nodeHttpRequest, nodeHttpResponse, publicRoot );
@@ -167,7 +207,7 @@ const publicRoot = process.env.WEEBIT_ROOT;
 // against 127.0.0.1. However, the resolve mechanism depends on external
 // factors, so it's best to explicitly define the IP address instead
 const hostname = '127.0.0.1';
-const port = 8100;
+const port = process.env.WEEBIT_PORT;
 
 if ( !publicRoot ) {
     console.debug( "WEEBIT_ROOT does not seem to contain anything." );
@@ -192,6 +232,8 @@ server.on('request', ( req, res ) => {
     } catch ( e ) {
         // either handle request or 500 back
         if ( typeof e === 'Error') {
+            // TODO "OR"/"||" exceptions we want to handle in
+            // the condition, otherwise, break the server
             res.statusCode = 500;
             res.setHeader( 'Content-Type', 'text/html' );
             res.write( `Server Error<br>${ e }` );
