@@ -1,4 +1,8 @@
 .env
 .env2
 
+# Python
+.venv/
+__pycache__/
+
 # no node_modules here, right?

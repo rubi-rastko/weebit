@@ -1,8 +1,8 @@
 // NodeJS libs
 import process, { exit } from 'node:process';
 // Local libs (server modules) TODO move to specialized server subclass modules
-import { BPEmulationServer } from './WBBPEmuServer.js';
-
+// import { BPEmulationServer } from './WBBPEmuServer.js';
+import { TritonicServer } from './WBTritonicServer.js';
 // client-specific SERVER modules (server side app JS)
 // import { IRestDASignal, ARCFour, MLSModel } from './WBModuleInclude.js';
 // import { IRestDASignal } from '../cygnal/node_modules/cygnal.js';
@@ -11,9 +11,7 @@ import { BPEmulationServer } from './WBBPEmuServer.js';
 // WARNING: localhost may resolve to IPv6, rendering it cross-origin
 // against 127.0.0.1. However, the resolve mechanism depends on external
 // factors, so it's best to explicitly define the IP address instead
-const publicRoot = process.env.WEEBIT_ROOT;
-const hostname = '127.0.0.1';
-const port = process.env.WEEBIT_PORT;
+
 var serverConfig = {};
 
 // TODO load from JSON config file
@@ -25,6 +23,10 @@ serverConfig.contentTypes = {
     'jpg': 'image/jpg',
 }
 
+serverConfig.port = process.env.WEEBIT_PORT;
+serverConfig.host = process.env.WEEBIT_HOST;
+serverConfig.root = process.env.WEEBIT_ROOT;
+
 
 
 // ______________________
@@ -33,7 +35,6 @@ serverConfig.contentTypes = {
 // NOTE check your Fetch URLs before
 // debugging the server!
 
-const mainServer = new BPEmulationServer( hostname, port, serverConfig, publicRoot );
-const bpEmulatorServer = new BPEmulationServer( hostname, 9100, serverConfig, publicRoot );
-mainServer.start();
-bpEmulatorServer.start();
+const WBServer = TritonicServer;
+const theServer = new WBServer( serverConfig );
+theServer.start();

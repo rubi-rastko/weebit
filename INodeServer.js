@@ -2,12 +2,9 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path, { parse } from 'node:path';
 
-class WBNodeHTTPServer {
-    constructor (hostname, portnumber, serverConfigObject, publicRoot="." ) {
+class IWBServer {
+    constructor (serverConfigObject) {
         this.state = { 
-            host: hostname,
-            port: portnumber,
-            root: publicRoot,
             config: serverConfigObject
         }
         
@@ -63,7 +60,7 @@ class WBNodeHTTPServer {
         // set a request handler (listener)
         this.serverObject.on('request', ( req, res ) => {
             try {
-                this.handleURL( req, res, this.state.root );
+                this.handleURL( req, res, this.state.config.root );
             } catch ( e ) {
                 this.handle500( e );                
             } 
@@ -128,7 +125,7 @@ class WBNodeHTTPServer {
         //   `----------------------------------'
     
         // get absolute path to public resources
-        const wwwroot = path.resolve( this.state.root ); 
+        const wwwroot = path.resolve( this.state.config.root ); 
         const reqURL = this.parseDefaultIndex( req.url );
         // TODO parseURLParams! NO PARAMS HANDLING ON GET
         
@@ -205,7 +202,7 @@ class WBNodeHTTPServer {
             // example GET handler 
             // (basic file serve on any other URL path)
             //default: 
-            //    this.handleGET( req, res, this.state.root );
+            //    this.handleGET( req, res, this.state.config.root );
             //    break;
         //}
     }
@@ -226,7 +223,7 @@ class WBNodeHTTPServer {
     }
 
     start () {
-        if ( !this.state.root ) {
+        if ( !this.state.config.root ) {
             console.debug( "WEEBIT_ROOT does not seem to contain anything." );
             // exit( 1 );
             // TODO invalidate object instantiation
@@ -241,10 +238,10 @@ class WBNodeHTTPServer {
         // start listening
         // TODO add error handling to prevent server
         // killing socket connection unexpectedly
-        this.serverObject.listen( this.state.port, this.state.host, () => {
-            console.log( `Server running at http://${this.state.host}:${this.state.port}/` );
+        this.serverObject.listen( this.state.config.port, this.state.config.host, () => {
+            console.log( `Server running at http://${this.state.config.host}:${this.state.config.port}/` );
         });        
     }
 }
 
-export { WBNodeHTTPServer };
+export { IWBServer };

@@ -1,8 +1,7 @@
-import { WBNodeHTTPServer } from "./INodeServer.js";
+import { IWBServer } from "./INodeServer.js";
 import { IRestBPEmu, IRestBPEmuWriter } from '../zt4rest/node_modules/bpemu/bpemu.js';
-import { IRestProcessor } from './IRestProcessor.js';
 
-class BPEmulationServer extends WBNodeHTTPServer {
+class BPEmulationServer extends IWBServer {
     constructor( ...args ) {
         super( ...args );
     }
@@ -22,11 +21,8 @@ class BPEmulationServer extends WBNodeHTTPServer {
             case "/default?type=printer":
                 this.handlePOST( req, res, IRestBPEmu );
                 break;
-            case "/dasignal/": // example POST handler            
-                this.handlePOST( req, res, IRestProcessor );
-                break;
             default: // basic file serve on any other URL path
-                this.handleGET( req, res, this.state.root );
+                this.handleGET( req, res, this.state.config.root );
                 break;
         }
     }
