@@ -1,8 +1,7 @@
-import { IWBServer } from "./INodeServer.js";
-import { IRestARCFour } from "../arkived/node_modules/arkived/arkived.js";
-import { IRestDASignal } from "../cygnal/node_modules/cygnal/cygnal.js";
+import { IWBPostHandler } from "./IWBPostHandler.js";
+import { IWBServer } from "./IWBServer.js";
 
-class TritonicServer extends IWBServer {
+class WeeBit extends IWBServer {
     constructor( ...args ) {
         super( ...args );
     }
@@ -16,10 +15,10 @@ class TritonicServer extends IWBServer {
 
         switch ( req.url ) { 
             case "/dasignal/":
-                this.handlePOST( req, res, IRestDASignal );
+                this.handlePOST( req, res, IWBPostHandler );
                 break;
             case "/encrypt420":
-                this.handlePOST( req, res, IRestARCFour );
+                this.handlePOST( req, res, POST_ARCFour );
                 break;
             // case "/available":
             // case "/default?type=printer":
@@ -32,4 +31,16 @@ class TritonicServer extends IWBServer {
     }
 }
 
-export { TritonicServer };
+class POST_ARCFour extends IWBPostHandler {
+    constructor ( ...args ) {
+        super( ...args ); 
+    }
+
+    doProcessing( body ) {
+        this.state.content = "Hell, world!";
+
+        Object.assign( body, this.state );
+    }
+}
+
+export { WeeBit };

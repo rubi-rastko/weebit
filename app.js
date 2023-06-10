@@ -1,11 +1,7 @@
-// NodeJS libs
+// Node
 import process, { exit } from 'node:process';
-// Local libs (server modules) TODO move to specialized server subclass modules
-// import { BPEmulationServer } from './WBBPEmuServer.js';
-import { TritonicServer } from './WBTritonicServer.js';
-// client-specific SERVER modules (server side app JS)
-// import { IRestDASignal, ARCFour, MLSModel } from './WBModuleInclude.js';
-// import { IRestDASignal } from '../cygnal/node_modules/cygnal.js';
+// Local
+import { WeeBit } from './wbserver/weebit.js';
 
 // instantiate a Node HTTP server
 // WARNING: localhost may resolve to IPv6, rendering it cross-origin
@@ -27,14 +23,6 @@ serverConfig.port = process.env.WEEBIT_PORT;
 serverConfig.host = process.env.WEEBIT_HOST;
 serverConfig.root = process.env.WEEBIT_ROOT;
 
-
-
-// ______________________
-//      NodeJS Execution \
-
-// NOTE check your Fetch URLs before
-// debugging the server!
-
-const WBServer = TritonicServer;
+const WBServer = WeeBit;
 const theServer = new WBServer( serverConfig );
 theServer.start();

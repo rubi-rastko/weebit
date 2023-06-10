@@ -1,4 +1,4 @@
-import { IWBServer } from "./INodeServer.js";
+import { IWBServer } from "wbserver";
 import { IRestBPEmu, IRestBPEmuWriter } from '../zt4rest/node_modules/bpemu/bpemu.js';
 
 class BPEmulationServer extends IWBServer {

@@ -1,11 +1,8 @@
 {    
     "name": "weebit",
     "type": "module",
-    "main": "./app.js",
     "exports" : {
         "." : "./app.js",
-        "./IRestProcessor" : "./IRestProcessor.js",
-        "./IRestProcessor.js" : "./IRestProcessor.js",
         "./package.json" : "./package.json"
     },
     "version": "1.0.0"

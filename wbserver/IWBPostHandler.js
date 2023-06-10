@@ -1,4 +1,4 @@
-class IRestProcessor {
+class IWBPostHandler {
     constructor ( jsonInit, urlParams=null ) {        
         this.state = {};
 
@@ -29,4 +29,4 @@ class IRestProcessor {
     }
 }
 
-export { IRestProcessor };
+export { IWBPostHandler };
