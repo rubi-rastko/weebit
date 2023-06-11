@@ -90,7 +90,7 @@ class IWBWSServer {
             //                  0x80 + 0 = CONTINUATION
             case 0x81: 
                 // get message length bytes :: F(m[1] - 0x80) => 0-125->1, 126->2, 127->8
-                messageLengthBytes = m[ 1 ] - 0x80 < 126 ? 1 : m[ 1 ] - 0x80  > 125 ? 2 : 8;
+                messageLengthBytes = m[ 1 ] - 0x80 < 126 ? 1 : m[ 1 ] - 0x80 == 126 ? 3 : 9;
                 // get message length byte(s)
                 messageLengthSegment = m.slice( 1, messageLengthBytes + 1 );
                 // bit-shift sum message length byte(s) to get message length
