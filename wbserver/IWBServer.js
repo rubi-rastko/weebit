@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path, { parse } from 'node:path';
 
+const { createHash } = await import("node:crypto");
+
 class IWBServer {
     constructor (serverConfigObject) {
         this.state = { 
@@ -9,6 +11,7 @@ class IWBServer {
         }
         
         this.serverObject = null; 
+        this.wsClients = [];
     }
 
     parseUrlParams( reqURL ) {
@@ -54,6 +57,8 @@ class IWBServer {
         }
     }
 
+    
+
     // this.handleURL should be overriden in subclasses
     // therefore we take extra step to bind the override
     bindURLMapper () {
@@ -67,6 +72,8 @@ class IWBServer {
         });
     }
 
+    
+    
     handlePOST( 
         req, 
         res, 
@@ -182,33 +189,9 @@ class IWBServer {
         );
     }
 
-    handleURL( 
-        req, 
-        res 
-    ) {
-        // generic HTTP request handler (URL mapper)
-    
-        // request URL switcher (override, "abstract")
-        // --------------------
-        // switch ( nodeHttpRequest.url ) { 
-            // example POST handler with URL params
-            // case "/default?type=printer":
-            //    this.handlePOST( req, res, IRestProcessor );
-            //    break;
-            // example POST handler            
-            // case "/xyz": 
-            //    this.handlePOST( req, res, IRestProcessor );
-            //    break;
-            // example GET handler 
-            // (basic file serve on any other URL path)
-            //default: 
-            //    this.handleGET( req, res, this.state.config.root );
-            //    break;
-        //}
-    }
+    handleURL( res ) {  }
 
-
-    handle500 ( ero ) {
+    handle500 ( res, ero ) {
         // either handle request or 500 back
         if ( typeof ero === 'Error') {
             // TODO "OR"/"||" exceptions we want to handle in

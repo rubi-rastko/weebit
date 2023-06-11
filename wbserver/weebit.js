@@ -1,5 +1,12 @@
 import { IWBPostHandler } from "./IWBPostHandler.js";
 import { IWBServer } from "./IWBServer.js";
+import { IWBWSServer } from "./IWBWSServer.js";
+
+class WeeBitWS extends IWBWSServer {
+    constructor( ...args ) {
+        super( ...args );
+    }
+}
 
 class WeeBit extends IWBServer {
     constructor( ...args ) {
@@ -20,6 +27,7 @@ class WeeBit extends IWBServer {
             case "/encrypt420":
                 this.handlePOST( req, res, POST_ARCFour );
                 break;
+            
             // case "/available":
             // case "/default?type=printer":
             //    this.handlePOST( req, res, IRestBPEmu );
@@ -43,4 +51,4 @@ class POST_ARCFour extends IWBPostHandler {
     }
 }
 
-export { WeeBit };
+export { WeeBit, WeeBitWS };
