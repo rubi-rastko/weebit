@@ -1,7 +1,8 @@
 // Node
 import process, { exit } from 'node:process';
 // Local
-import { WeeBit, WeeBitWS } from './wbserver/weebit.js';
+import { WeeBit } from './wbserver/weebit.js';
+import { WeeBitWS } from './wbserver/weebitws.js';
 
 // instantiate a Node HTTP server
 // WARNING: localhost may resolve to IPv6, rendering it cross-origin
@@ -9,6 +10,7 @@ import { WeeBit, WeeBitWS } from './wbserver/weebit.js';
 // factors, so it's best to explicitly define the IP address instead
 
 var serverConfig = {};
+var wsConfig = {};
 
 // TODO load from JSON config file
 serverConfig.contentTypes = {
@@ -22,13 +24,14 @@ serverConfig.contentTypes = {
 serverConfig.port = process.env.WEEBIT_PORT;
 serverConfig.host = process.env.WEEBIT_HOST;
 serverConfig.root = process.env.WEEBIT_ROOT;
+wsConfig.host = serverConfig.host;
+wsConfig.port = parseInt( serverConfig.port.toString() ) + 1;
+wsConfig.wsMagicString = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 
-const WBServer = WeeBit;
-const theServer = new WBServer( serverConfig );
-const wsServer = new WeeBitWS({
-    host: "127.0.0.1",
-    port: 8101,
-    wsMagicString: '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
-});
+// HTTP server
+const theServer = new WeeBit( serverConfig );
+// WebSocket server
+const wsServer = new WeeBitWS(wsConfig);
+
 theServer.start();
 wsServer.start();

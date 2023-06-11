@@ -1,23 +1,29 @@
-function WBEndpointURL( endpoint, endpointPath ) {
-    // build URL from base, path
-    return `http://${ endpoint.url }:${ endpoint.port }${ endpointPath }`;
+class WBRequester {
+    constructor( config ) {
+        this.state = {};
+        this.state.config = { ...config };
+    }
+
+    getAddress( endpoint ) {
+        // validate address and pre-process
+        return `http://${ endpoint }`;
+    }
+
+    mkrequest( method, url, data, responseHandler ) {
+        fetch( 
+            this.getAddress( url ),
+            {
+                mode: 'cors',
+                method: method || "GET",
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify( data )
+            }
+        )
+        .then( ( res ) => res.json() ) // required if payload JSONed
+        .then( responseHandler );
+    }
 }
 
-function WBRequest( apiURL, apiPath, requestData, responseHandler ) {
-    fetch( WBEndpointURL( apiURL, apiPath ),
-        {
-            mode: 'cors',
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(
-                requestData
-            )
-        }
-    )
-    .then( ( res ) => res.json() ) // required if payload JSONed
-    .then( responseHandler );
-}
-
-export { WBRequest }
+export { WBRequester }
