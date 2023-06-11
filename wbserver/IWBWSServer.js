@@ -57,7 +57,7 @@ class IWBWSServer {
 
             this.client.socket.write( 
                 Buffer.from ( this.encodeWSMessage({
-                data: "THIS IS YOUR ANSWER!"
+                data: this.client.message.text
             })));
         }
 
