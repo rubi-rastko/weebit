@@ -7,13 +7,24 @@ import { IWBWSClient } from "./wbserver/IWBWSClient.js";
 
 
 /////////////////////////////////////////////////////////////////
-// REFERENCE IMPLEMENTATION OF A WEB APPLICATION ////////////////
-/////////////////////////////////////////////////////////////////
-
 // MAKING WEEBIT REUSABLE (as an app framework)
+//
+// REASONING ----------
+//
+// Each app that needs server functionality should have an app.js
+// like this one, import dependencies as a package, define POST 
+// handlers, load a JSON config, and then become available at the 
+// server ROOT.
+//
+// --------------------
 // TODO load server config from standard JSON files (node file read) => shrinks startup code
 // TODO setup package.json "start" script for debugging via npm start
 // TODO combine modules into node packages
+/////////////////////////////////////////////////////////////////
+
+/////////////////////////////////////////////////////////////////
+// REFERENCE IMPLEMENTATION OF A WEB APPLICATION ////////////////
+/////////////////////////////////////////////////////////////////
 
 // WARNING: localhost may resolve to IPv6, rendering it cross-origin
 
@@ -72,5 +83,7 @@ var appConfig = {
 
 const app = new IWBApp( appConfig );
 
+// FIXME wss is currently a 2nd level object; make its bootstrapping
+// parallel with main server ("unpack" subroutines that are odd)
 app.start();
 app.socketServerObject.start();
