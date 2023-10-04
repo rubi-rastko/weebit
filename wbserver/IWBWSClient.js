@@ -7,8 +7,6 @@ class IWBWSClient {
         this.id = 0;
         this.message = null;
     }
-
-    
 }
 
 export { IWBWSClient };

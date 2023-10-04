@@ -1,16 +1,18 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import path, { parse } from 'node:path';
+import { IWBWSServer } from './IWBWSServer.js';
 
 const { createHash } = await import("node:crypto");
 
 class IWBServer {
-    constructor (serverConfigObject) {
+    constructor ( config ) {
         this.state = { 
-            config: serverConfigObject
+            config: config
         }
         
-        this.serverObject = null; 
+        this.serverObject = null;
+        this.socketServerObject = null;
         this.wsClients = [];
     }
 
@@ -72,8 +74,6 @@ class IWBServer {
         });
     }
 
-    
-    
     handlePOST( 
         req, 
         res, 
@@ -189,7 +189,21 @@ class IWBServer {
         );
     }
 
-    handleURL( res ) {  }
+    handleURL( req, res ) { 
+        // select route object from route config array
+        var route = this.state.config.routing.filter( 
+            ( v ) => v.path === req.url
+        );
+
+        // route to configured handlers if found
+        if ( route.length == 1 ) {
+            this.handlePOST( req, res, route[ 0 ].handler );
+        } else if ( route.length == 0 ) {
+            // else serve as file in a RESTful fashion
+            this.handleGET( req, res, this.state.config.root );
+        }
+        // TODO if route.length > 1, raise double routing exception
+    }
 
     handle500 ( res, ero ) {
         // either handle request or 500 back
@@ -212,8 +226,15 @@ class IWBServer {
             // TODO invalidate object instantiation
         }
 
-        // instantiate a NODE server
+        this.socketServerObject = new IWBWSServer( this.state.config.wssConfig );
+        
+        // instantiate an HTTP server
         this.serverObject = http.createServer();
+        // instantiate a WebSocket server client
+        this.socketServerObject.createClient( this.state.config.clientClass );
+        // instantiate a WebSocket server
+        this.socketServerObject.createServer();
+        
 
         // bind the provided top URL handler (override in subclass)
         this.bindURLMapper();
