@@ -1,9 +1,22 @@
-{    
-    "name": "weebit",
+{
+    "name": "wbserverref",
     "type": "module",
-    "exports" : {
-        "." : "./app.js",
-        "./package.json" : "./package.json"
+    "exports": {
+        ".": null,
+        "./package.json": "./package.json"
+    },
+    "imports": {
+        "#wbserver/wbiposthandler": "./wbserver/IWBPostHandler.js",
+        "#wbserver/wsiclient": "./wbserver/IWBWSClient.js",
+        "#wbserver/wsiserver": "./wbserver/IWBWSServer.js",
+        "#wbserver/wbserver": "./wbserver/IWBServer.js",
+        "#wbserver/testpkgmod": {
+            "default": "./wbserver/testpkgmod.js"
+        }
+        
+    },
+    "dependencies": {
+        "wbserver": "file:wbserver"
     },
     "version": "1.0.0"
 }
