@@ -165,10 +165,6 @@ class IWBWSServer {
         return hash.digest("base64");
     }
 
-    createClient( IClient ) {
-        this.client = new IClient();
-    }
-
     createServer() {
         this.server = new net.Server(( csocket ) => {
             this.client.socket = csocket;
@@ -191,7 +187,8 @@ class IWBWSServer {
         });        
     }
 
-    start () {        
+    start () {   
+        this.createServer();     
         this.server.listen(
             this.state.config.port, 
             this.state.config.host,

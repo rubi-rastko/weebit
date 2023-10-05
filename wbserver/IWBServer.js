@@ -12,7 +12,6 @@ class IWBServer {
         }
         
         this.serverObject = null;
-        this.socketServerObject = null;
         this.wsClients = [];
     }
 
@@ -225,16 +224,9 @@ class IWBServer {
             // exit( 1 );
             // TODO invalidate object instantiation
         }
-
-        this.socketServerObject = new IWBWSServer( this.state.config.wssConfig );
         
         // instantiate an HTTP server
-        this.serverObject = http.createServer();
-        // instantiate a WebSocket server client
-        this.socketServerObject.createClient( this.state.config.clientClass );
-        // instantiate a WebSocket server
-        this.socketServerObject.createServer();
-        
+        this.serverObject = http.createServer();        
 
         // bind the provided top URL handler (override in subclass)
         this.bindURLMapper();
