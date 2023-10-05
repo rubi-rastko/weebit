@@ -1,0 +1,10 @@
+{    
+    "name": "wbserver",
+    "type": "module",
+    "exports" : {
+        "." : "./index.js",
+        "./testpkgmod" : "./testpkgmod.js",
+        "./package.json" : "./package.json"
+    },
+    "version": "1.0.0"
+}
