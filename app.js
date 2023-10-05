@@ -1,3 +1,6 @@
+/////////////////////////////////////////////////////////////////
+// REFERENCE IMPLEMENTATION OF A WEB (WBServer) APPLICATION /////
+/////////////////////////////////////////////////////////////////
 // Node
 import process, { exit } from 'node:process';
 // Local
@@ -20,12 +23,9 @@ import { IWBWSServer } from '#wbserver/wsiserver';
 // --------------------
 // TODO load server config from standard JSON files (node file read) => shrinks startup code
 // TODO setup package.json "start" script for debugging via npm start
-// TODO combine modules into node packages
+// TODO pack "finished" modules into an npm installable archive
 /////////////////////////////////////////////////////////////////
 
-/////////////////////////////////////////////////////////////////
-// REFERENCE IMPLEMENTATION OF A WEB APPLICATION ////////////////
-/////////////////////////////////////////////////////////////////
 
 // WARNING: localhost may resolve to IPv6, rendering it cross-origin
 
@@ -55,14 +55,14 @@ var appConfig = {
     port: process.env.WEEBIT_PORT,
     host: process.env.WEEBIT_HOST,
     root: process.env.WEEBIT_ROOT,
-    contentTypes: {
+    contentTypes: { // allowed
         'html': 'text/html',
         'js': 'text/javascript',
         'css': 'text/css',
         'bmp': 'image/bmp',
         'jpg': 'image/jpg',
     },
-    routing: [
+    routing: [ // TODO create a public method that registers these as shown
         { 
             path: "/dasignal",
             type: "post",
@@ -74,7 +74,6 @@ var appConfig = {
             handler: POST_ARCFour.prototype.constructor
         }
     ],
-    clientClass: WSClient.prototype.constructor,
 };
 
 const wssConfig = {
