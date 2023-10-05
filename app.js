@@ -1,9 +1,10 @@
 // Node
 import process, { exit } from 'node:process';
 // Local
-import { IWBServer as IWBApp } from './wbserver/IWBServer.js';
-import { IWBPostHandler } from './wbserver/IWBPostHandler.js';
-import { IWBWSClient } from "./wbserver/IWBWSClient.js";
+import { IWBServer as IWBApp } from '#wbserver/wbserver';
+import { IWBPostHandler } from '#wbserver/wbiposthandler';
+import { IWBWSClient } from "#wbserver/wsiclient";
+import { IWBWSServer } from '#wbserver/wsiserver';
 
 
 /////////////////////////////////////////////////////////////////
@@ -28,7 +29,7 @@ import { IWBWSClient } from "./wbserver/IWBWSClient.js";
 
 // WARNING: localhost may resolve to IPv6, rendering it cross-origin
 
-// WebSocket Client Extension
+// WebSocket Client (app-specific extension)
 class WSClient extends IWBWSClient {
     constructor( ...args ) {
         super( ...args );
@@ -74,16 +75,18 @@ var appConfig = {
         }
     ],
     clientClass: WSClient.prototype.constructor,
-    wssConfig: {
-        host: process.env.WEEBIT_HOST,
-        port: parseInt( process.env.WEEBIT_PORT.toString() ) + 1,
-        wsMagicString: '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
-    }
 };
 
-const app = new IWBApp( appConfig );
+const wssConfig = {
+    host: process.env.WEEBIT_HOST,
+    port: parseInt( process.env.WEEBIT_PORT ? process.env.WEEBIT_PORT.toString() : "8100" ) + 1,
+    wsMagicString: '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
+}
 
-// FIXME wss is currently a 2nd level object; make its bootstrapping
-// parallel with main server ("unpack" subroutines that are odd)
+const app = new IWBApp( appConfig );
+const wsapp = new IWBWSServer( wssConfig );
+
+wsapp.client = new WSClient( { /* empty config */ } )
+
 app.start();
-app.socketServerObject.start();
+wsapp.start();
