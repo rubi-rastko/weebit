@@ -219,7 +219,7 @@ class IWBServer {
     addRoute( path, handler, type ) {
         this.state.config.routing.push({
             "path" : path,
-            "handler" : handler.prototype.constructor,
+            "handler" : handler,
             "type" : type
         });
     }
