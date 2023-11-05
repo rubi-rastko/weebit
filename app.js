@@ -50,42 +50,20 @@ class POST_ARCFour extends IWBPostHandler {
 }
 
 
-// APPLICATION CONFIGURATION 
-var appConfig = {
-    port: process.env.WEEBIT_PORT,
-    host: process.env.WEEBIT_HOST,
-    root: process.env.WEEBIT_ROOT,
-    contentTypes: { // allowed
-        'html': 'text/html',
-        'js': 'text/javascript',
-        'css': 'text/css',
-        'bmp': 'image/bmp',
-        'jpg': 'image/jpg',
-    },
-    routing: [ // TODO create a public method that registers these as shown
-        { 
-            path: "/dasignal",
-            type: "post",
-            handler: IWBPostHandler.prototype.constructor
-        },
-        {
-            path: "/encrypt420",
-            type: "post",
-            handler: POST_ARCFour.prototype.constructor
-        }
-    ],
-};
-
+// APPLICATION CONFIGURATION
 const wssConfig = {
     host: process.env.WEEBIT_HOST,
     port: parseInt( process.env.WEEBIT_PORT ? process.env.WEEBIT_PORT.toString() : "8100" ) + 1,
     wsMagicString: '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
 }
 
-const app = new IWBApp( appConfig );
-const wsapp = new IWBWSServer( wssConfig );
-
-wsapp.client = new WSClient( { /* empty config */ } )
-
+const app = new IWBApp( "." );
+app.loadDiskConfig( "/weebit/appConfig.json" );
+app.addRoute( "/dasignal", IWBPostHandler, "post" );
+app.addRoute( "/encrypt420", POST_ARCFour, "post" );
 app.start();
+
+
+const wsapp = new IWBWSServer( wssConfig );
+wsapp.client = new WSClient( { /* empty config */ } )
 wsapp.start();

@@ -6,9 +6,12 @@ import { IWBWSServer } from './IWBWSServer.js';
 const { createHash } = await import("node:crypto");
 
 class IWBServer {
-    constructor ( config ) {
+    constructor ( approot ) {
         this.state = { 
-            config: config
+            config: {
+                approot: approot,
+                routing: []
+            },
         }
         
         this.serverObject = null;
@@ -66,7 +69,7 @@ class IWBServer {
         // set a request handler (listener)
         this.serverObject.on('request', ( req, res ) => {
             try {
-                this.handleURL( req, res, this.state.config.root );
+                this.handleURL( req, res, this.state.config.wwwroot );
             } catch ( e ) {
                 this.handle500( e );                
             } 
@@ -96,12 +99,7 @@ class IWBServer {
                 // 1. allocate processing buffer
                 var jsonResponse = {};
                 // 2. create new REST interface processor object
-                var jsonProcessor = new IPostHandler( 
-                    body, 
-                    this.parseUrlParams( req.url )
-                );
-                // 3. do processing
-                jsonProcessor.doProcessing( jsonResponse ); 
+                IPostHandler( req, body, jsonResponse );
                 // 4. return JSON response
                 res.statusCode = 200;
                 res.setHeader( 'Content-Type', 'application/json' );
@@ -131,7 +129,7 @@ class IWBServer {
         //   `----------------------------------'
     
         // get absolute path to public resources
-        const wwwroot = path.resolve( this.state.config.root ); 
+        const wwwroot = path.resolve( this.state.config.wwwroot ); 
         const reqURL = this.parseDefaultIndex( req.url );
         // TODO parseURLParams! NO PARAMS HANDLING ON GET
         
@@ -199,7 +197,7 @@ class IWBServer {
             this.handlePOST( req, res, route[ 0 ].handler );
         } else if ( route.length == 0 ) {
             // else serve as file in a RESTful fashion
-            this.handleGET( req, res, this.state.config.root );
+            this.handleGET( req, res, this.state.config.wwwroot );
         }
         // TODO if route.length > 1, raise double routing exception
     }
@@ -218,8 +216,31 @@ class IWBServer {
         }
     }
 
+    addRoute( path, handler, type ) {
+        this.state.config.routing.push({
+            "path" : path,
+            "handler" : handler.prototype.constructor,
+            "type" : type
+        });
+    }
+
+    loadDiskConfig( configFilePath ) {
+        // get absolute path to app 
+        const approot = path.resolve( this.state.config.approot ); 
+        console.log( "APPROOT: ", approot );
+        var data = null;
+        // simply read all of the file to serve
+        try {
+            data = fs.readFileSync(`${ approot }${configFilePath}`);
+        } catch {
+            throw error;
+        }
+        var configObject = JSON.parse( data );
+        Object.assign( this.state.config, configObject );
+    }
+
     start () {
-        if ( !this.state.config.root ) {
+        if ( !this.state.config.wwwroot ) {
             console.debug( "WEEBIT_ROOT does not seem to contain anything." );
             // exit( 1 );
             // TODO invalidate object instantiation
