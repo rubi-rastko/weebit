@@ -105,6 +105,7 @@ class IWBServer {
                 res.setHeader( 'Content-Type', 'application/json' );
                 // TODO list of allowed origin hosts
                 res.setHeader( 'Access-Control-Allow-Origin', '*');
+		res.setHeader( 'Access-Control-Allow-Headers', 'content-type');
                 // /////////////////////////////////
                 console.warn( "POST processor", jsonResponse );
                 res.write( JSON.stringify( jsonResponse ) );
@@ -224,16 +225,16 @@ class IWBServer {
         });
     }
 
-    loadDiskConfig( configFilePath ) {
+    loadDiskConfig( ) {
         // get absolute path to app 
         const approot = path.resolve( this.state.config.approot ); 
         console.log( "APPROOT: ", approot );
         var data = null;
         // simply read all of the file to serve
         try {
-            data = fs.readFileSync(`${ approot }${configFilePath}`);
+            data = fs.readFileSync(`${ approot }/wbconfig.json`);
         } catch {
-            throw error;
+            throw new Error( "read config error");
         }
         var configObject = JSON.parse( data );
         Object.assign( this.state.config, configObject );
