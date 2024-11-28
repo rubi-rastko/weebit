@@ -21,7 +21,6 @@ import { IWBWSServer } from '#wbserver/wsiserver';
 // server ROOT.
 //
 // --------------------
-// TODO load server config from standard JSON files (node file read) => shrinks startup code
 // TODO setup package.json "start" script for debugging via npm start
 // TODO pack "finished" modules into an npm installable archive
 /////////////////////////////////////////////////////////////////
