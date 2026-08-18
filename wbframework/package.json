@@ -1,0 +1,10 @@
+{    
+    "name": "wbframework",
+    "type": "module",
+    "exports" : {
+        "." : null,
+        "./interface" : "./interface.js",
+        "./package.json" : "./package.json"
+    },
+    "version": "1.0.0"
+}
